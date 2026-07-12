@@ -1,0 +1,4 @@
+START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION
+2024-01-10,,synthea-pat-001,enc-001,44054006,Type 2 diabetes mellitus
+2026-06-20,,synthea-pat-002,enc-002,239872002,Postoperative pain
+2026-07-02,,synthea-pat-003,enc-003,29857009,Chest pain

@@ -1,0 +1,2 @@
+START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION
+2026-07-02,2026-07-02,synthea-pat-003,enc-003,29303009,Electrocardiographic procedure

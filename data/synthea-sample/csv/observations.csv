@@ -1,0 +1,4 @@
+DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS,TYPE
+2026-07-01,synthea-pat-001,enc-001,4548-4,Hemoglobin A1c,7.4,%,numeric
+2026-07-01,synthea-pat-002,enc-002,8310-5,Body temperature,98.6,F,numeric
+2026-07-02,synthea-pat-003,enc-003,8867-4,Heart rate,96,/min,numeric

@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  DOCTOR
+  RECEPTION
+  PATIENT
+  NURSE
+  PHARMACIST
+  LABORATORY
+}
+
+enum AppointmentStatus {
+  WAITING
+  CHECKED_IN
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  name         String
+  role         UserRole
+  active       Boolean     @default(true)
+  doctor       Doctor?
+  patient      Patient?
+  auditEvents  AuditEvent[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([role])
+}
+
+model Doctor {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  user           User          @relation(fields: [userId], references: [id])
+  department     String
+  licenseNumber  String        @unique
+  appointments   Appointment[]
+  prescriptions  Prescription[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Patient {
+  id            String        @id @default(cuid())
+  userId        String?       @unique
+  user          User?         @relation(fields: [userId], references: [id])
+  mrn           String        @unique
+  name          String
+  dateOfBirth   DateTime
+  gender        String
+  phone         String
+  riskLevel     RiskLevel     @default(LOW)
+  appointments  Appointment[]
+  medicalRecord MedicalRecord?
+  invoices      Invoice[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([name])
+  @@index([phone])
+  @@index([riskLevel])
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  patientId    String
+  doctorId     String
+  patient      Patient           @relation(fields: [patientId], references: [id])
+  doctor       Doctor            @relation(fields: [doctorId], references: [id])
+  department   String
+  startsAt     DateTime
+  status       AppointmentStatus @default(WAITING)
+  notes        String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([startsAt])
+  @@index([status])
+}
+
+model MedicalRecord {
+  id           String         @id @default(cuid())
+  patientId    String         @unique
+  patient      Patient        @relation(fields: [patientId], references: [id])
+  allergies    String?
+  diagnoses    Diagnosis[]
+  notes        ClinicalNote[]
+  labOrders    LabOrder[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model Diagnosis {
+  id              String        @id @default(cuid())
+  medicalRecordId String
+  medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id])
+  code            String?
+  label           String
+  status          String
+  createdAt       DateTime      @default(now())
+}
+
+model ClinicalNote {
+  id              String        @id @default(cuid())
+  medicalRecordId String
+  medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id])
+  authorId        String
+  content         String
+  createdAt       DateTime      @default(now())
+}
+
+model Prescription {
+  id          String   @id @default(cuid())
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id])
+  patientMrn  String
+  medication  String
+  dosage      String
+  frequency   String
+  status      String   @default("DRAFT")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([patientMrn])
+}
+
+model LabOrder {
+  id              String        @id @default(cuid())
+  medicalRecordId String
+  medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id])
+  testName        String
+  status          String
+  abnormal        Boolean       @default(false)
+  resultSummary   String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id])
+  amount    Decimal
+  status    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  module    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([module])
+  @@index([createdAt])
+}

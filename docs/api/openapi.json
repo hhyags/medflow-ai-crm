@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MedFlow AI CRM API",
+    "version": "0.1.0",
+    "description": "Initial REST API contract for the MedFlow AI CRM foundation."
+  },
+  "servers": [{ "url": "http://localhost:3000/api" }],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Service health",
+        "responses": { "200": { "description": "Service is healthy" } }
+      }
+    },
+    "/patients": {
+      "get": {
+        "summary": "List patients",
+        "responses": { "200": { "description": "Paginated patient list" } }
+      },
+      "post": {
+        "summary": "Create patient",
+        "responses": { "201": { "description": "Patient created" } }
+      }
+    },
+    "/appointments": {
+      "get": {
+        "summary": "List appointments",
+        "responses": { "200": { "description": "Paginated appointment list" } }
+      },
+      "post": {
+        "summary": "Create appointment",
+        "responses": { "201": { "description": "Appointment created" } }
+      }
+    },
+    "/prescriptions": {
+      "get": { "summary": "List prescriptions", "responses": { "200": { "description": "Prescription list" } } },
+      "post": { "summary": "Create prescription", "responses": { "201": { "description": "Prescription created" } } }
+    },
+    "/lab-orders": {
+      "get": { "summary": "List lab orders", "responses": { "200": { "description": "Lab order list" } } },
+      "post": { "summary": "Create lab order", "responses": { "201": { "description": "Lab order created" } } }
+    },
+    "/invoices": {
+      "get": { "summary": "List invoices", "responses": { "200": { "description": "Invoice list" } } },
+      "post": { "summary": "Create invoice", "responses": { "201": { "description": "Invoice created" } } }
+    },
+    "/notifications": {
+      "get": { "summary": "List notifications", "responses": { "200": { "description": "Notification list" } } },
+      "post": { "summary": "Queue notification", "responses": { "201": { "description": "Notification queued" } } }
+    },
+    "/audit-events": {
+      "get": { "summary": "List audit events", "responses": { "200": { "description": "Audit event list" } } },
+      "post": { "summary": "Record audit event", "responses": { "201": { "description": "Audit event recorded" } } }
+    },
+    "/reports": {
+      "get": { "summary": "List reports", "responses": { "200": { "description": "Report catalog" } } }
+    },
+    "/ai/triage": {
+      "post": {
+        "summary": "AI-assisted triage suggestion",
+        "responses": { "200": { "description": "Assistive triage recommendation" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+Id,START,STOP,PATIENT,PROVIDER,ENCOUNTERCLASS,DESCRIPTION,REASONDESCRIPTION
+enc-001,2026-07-01T09:30:00Z,2026-07-01T10:00:00Z,synthea-pat-001,synthea-prov-001,ambulatory,General examination,Diabetes follow-up
+enc-002,2026-07-01T10:30:00Z,2026-07-01T11:10:00Z,synthea-pat-002,synthea-prov-001,ambulatory,Post operative visit,Post-operative review
+enc-003,2026-07-02T11:00:00Z,2026-07-02T11:45:00Z,synthea-pat-003,synthea-prov-002,ambulatory,Cardiology consultation,Chest discomfort

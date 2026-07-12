@@ -1,0 +1,4 @@
+START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION
+2026-07-01,,synthea-pat-001,enc-001,860975,Metformin 500 MG Oral Tablet
+2026-07-01,,synthea-pat-002,enc-002,198440,Ibuprofen 400 MG Oral Tablet
+2026-07-02,,synthea-pat-003,enc-003,617314,Atorvastatin 10 MG Oral Tablet

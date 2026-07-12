@@ -1,0 +1,66 @@
+import {
+  Activity,
+  Bell,
+  Bot,
+  CalendarDays,
+  ClipboardList,
+  CreditCard,
+  FileText,
+  FlaskConical,
+  LayoutDashboard,
+  LockKeyhole,
+  Package,
+  Pill,
+  Settings,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+} from "lucide-react";
+
+export const navigation = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/reception", label: "Reception", icon: CalendarDays },
+  { href: "/doctor", label: "Doctor", icon: Stethoscope },
+  { href: "/nurse", label: "Nurse", icon: ClipboardList },
+  { href: "/patient", label: "Patient", icon: Users },
+  { href: "/admin", label: "Admin", icon: ShieldCheck },
+  { href: "/patients", label: "Patients", icon: Users },
+  { href: "/appointments", label: "Appointments", icon: CalendarDays },
+  { href: "/emr", label: "EMR", icon: FileText },
+  { href: "/prescriptions", label: "Prescriptions", icon: Pill },
+  { href: "/laboratory", label: "Laboratory", icon: FlaskConical },
+  { href: "/pharmacy", label: "Pharmacy", icon: Package },
+  { href: "/billing", label: "Billing", icon: CreditCard },
+  { href: "/reports", label: "Reports", icon: ClipboardList },
+  { href: "/analytics", label: "Analytics", icon: Activity },
+  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/audit-logs", label: "Audit Logs", icon: ShieldCheck },
+];
+
+export const productModules = [
+  {
+    title: "Authentication & RBAC",
+    href: "/settings",
+    description: "Role-based access for admin, doctors, reception, patient, pharmacy, and lab users.",
+    icon: LockKeyhole,
+  },
+  {
+    title: "Doctor Portal",
+    href: "/emr",
+    description: "Clinical workspace for EMR review, digital prescriptions, consultations, and follow-ups.",
+    icon: Stethoscope,
+  },
+  {
+    title: "Patient & Reception",
+    href: "/patients",
+    description: "Registration, appointment lifecycle, queue visibility, and patient profile management.",
+    icon: Users,
+  },
+  {
+    title: "AI Assistant",
+    href: "/analytics",
+    description: "Triage suggestions, follow-up prompts, analytics summaries, and workflow recommendations.",
+    icon: Bot,
+  },
+];
