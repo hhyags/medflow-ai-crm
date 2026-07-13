@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { CalendarDays, CreditCard, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { AppointmentsTable, PatientsTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
+import { PortalMetricCard, PortalPanel } from "@/components/portal-card";
 import { getStore } from "@/lib/prototype-store";
 
 export default function ReceptionDashboardPage() {
@@ -12,32 +14,23 @@ export default function ReceptionDashboardPage() {
   return (
     <AppShell>
       <PageHeader
-        eyebrow="Reception dashboard"
+        eyebrow="Reception portal"
         title="Front desk workflow center"
-        description="Patient registration, appointment booking, walk-ins, token queue, check-in, billing status, and patient search."
-        action={<Link href="/appointments" className="inline-flex min-h-12 cursor-pointer items-center rounded-2xl bg-heal-600 px-5 py-3 font-bold text-white hover:bg-heal-700 focus:outline-none focus:ring-4 focus:ring-emerald-200">Book appointment</Link>}
+        description="A polished front-desk portal for patient registration, appointment booking, walk-ins, token queue, check-in, billing status, and patient search."
+        action={<Link href="/appointments" className="inline-flex min-h-12 items-center rounded-2xl bg-heal-600 px-5 py-3 font-bold text-white hover:bg-heal-700 focus:outline-none focus:ring-4 focus:ring-emerald-200">Book appointment</Link>}
       />
       <section className="grid gap-4 md:grid-cols-3">
-        {[
-          ["Queue tokens", waiting.length],
-          ["Registered patients", patients.length],
-          ["Pending billing", unpaid.length],
-        ].map(([label, value]) => (
-          <article key={label} className="rounded-3xl border border-cyan-100 bg-white p-6 shadow-soft">
-            <p className="text-sm font-bold uppercase tracking-wide text-med-700">{label}</p>
-            <p className="mt-4 text-4xl font-black">{value}</p>
-          </article>
-        ))}
+        <PortalMetricCard label="Queue tokens" value={waiting.length} helper="front desk" icon={CalendarDays} />
+        <PortalMetricCard label="Registered patients" value={patients.length} helper="search ready" icon={Users} tone="green" />
+        <PortalMetricCard label="Pending billing" value={unpaid.length} helper="handoff" icon={CreditCard} tone="amber" />
       </section>
       <section className="mt-8 grid gap-8 xl:grid-cols-2">
-        <div>
-          <h2 className="mb-4 text-2xl font-black">Queue management</h2>
+        <PortalPanel title="Queue management" description="Today’s appointment and check-in queue.">
           <AppointmentsTable rows={appointments.slice(0, 12)} />
-        </div>
-        <div>
-          <h2 className="mb-4 text-2xl font-black">Patient search preview</h2>
+        </PortalPanel>
+        <PortalPanel title="Patient search preview" description="Fast access to registration and patient profile data.">
           <PatientsTable rows={patients.slice(0, 4)} />
-        </div>
+        </PortalPanel>
       </section>
     </AppShell>
   );

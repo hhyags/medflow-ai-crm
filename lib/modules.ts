@@ -16,8 +16,10 @@ import {
   Stethoscope,
   Users,
 } from "lucide-react";
+import type { DemoRole } from "@/lib/demo-auth";
 
 export const navigation = [
+  { href: "/crm", label: "CRM Console", icon: Bot },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/reception", label: "Reception", icon: CalendarDays },
   { href: "/doctor", label: "Doctor", icon: Stethoscope },
@@ -37,6 +39,18 @@ export const navigation = [
   { href: "/settings", label: "Settings", icon: Settings },
   { href: "/audit-logs", label: "Audit Logs", icon: ShieldCheck },
 ];
+
+export const roleNavigation: Record<DemoRole, string[]> = {
+  "Super Admin": navigation.map((item) => item.href),
+  "Hospital Admin": ["/crm", "/dashboard", "/admin", "/reception", "/doctor", "/nurse", "/laboratory", "/pharmacy", "/billing", "/patients", "/appointments", "/reports", "/analytics", "/notifications", "/settings", "/audit-logs"],
+  Receptionist: ["/crm", "/reception", "/patients", "/appointments", "/billing", "/notifications"],
+  Doctor: ["/crm", "/doctor", "/patients", "/emr", "/prescriptions", "/laboratory", "/appointments", "/reports", "/notifications"],
+  Nurse: ["/crm", "/nurse", "/patients", "/emr", "/laboratory", "/appointments", "/notifications"],
+  "Laboratory Technician": ["/crm", "/laboratory", "/patients", "/reports", "/notifications"],
+  Pharmacist: ["/crm", "/pharmacy", "/prescriptions", "/billing", "/reports", "/notifications"],
+  "Billing Executive": ["/crm", "/billing", "/patients", "/reports", "/analytics", "/notifications"],
+  Patient: ["/crm", "/patient", "/appointments", "/prescriptions", "/laboratory", "/billing", "/notifications"],
+};
 
 export const productModules = [
   {

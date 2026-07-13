@@ -11,7 +11,6 @@ import {
   ClipboardList,
   FlaskConical,
   Pill,
-  Plus,
   ReceiptText,
   Search,
   Send,
@@ -96,6 +95,22 @@ type AiMessage = {
   text: string;
 };
 
+type WorkflowActionKey =
+  | "runFullWorkflow"
+  | "registerPatient"
+  | "bookAppointment"
+  | "checkInPatient"
+  | "startConsultation"
+  | "completeConsultation"
+  | "generatePrescription"
+  | "requestLab"
+  | "uploadLabReport"
+  | "dispenseMedicine"
+  | "createBill"
+  | "receivePayment";
+
+type PortalCardKey = "appointments" | "prescriptions" | "laboratory" | "billing" | "notifications" | "audit";
+
 const doctors = [
   { name: "Dr. Meera Iyer", department: "General Medicine" },
   { name: "Dr. Arjun Rao", department: "Cardiology" },
@@ -150,6 +165,45 @@ const roleTabs: Record<DemoRole, string[]> = {
   "Billing Executive": ["Billing", "Overview", "Analytics"],
   Patient: ["Patient Portal", "Patient History", "Billing", "Notifications"],
 };
+
+const roleActionAccess: Record<DemoRole, WorkflowActionKey[]> = {
+  "Super Admin": ["runFullWorkflow", "registerPatient", "bookAppointment", "checkInPatient", "startConsultation", "completeConsultation", "generatePrescription", "requestLab", "uploadLabReport", "dispenseMedicine", "createBill", "receivePayment"],
+  "Hospital Admin": ["runFullWorkflow", "registerPatient", "bookAppointment", "checkInPatient", "startConsultation", "completeConsultation", "generatePrescription", "requestLab", "uploadLabReport", "dispenseMedicine", "createBill", "receivePayment"],
+  Receptionist: ["registerPatient", "bookAppointment", "checkInPatient", "createBill"],
+  Doctor: ["startConsultation", "completeConsultation", "generatePrescription", "requestLab"],
+  Nurse: ["checkInPatient", "startConsultation", "requestLab"],
+  "Laboratory Technician": ["uploadLabReport"],
+  Pharmacist: ["dispenseMedicine"],
+  "Billing Executive": ["createBill", "receivePayment"],
+  Patient: ["bookAppointment"],
+};
+
+const roleCardAccess: Record<DemoRole, PortalCardKey[]> = {
+  "Super Admin": ["appointments", "prescriptions", "laboratory", "billing", "notifications", "audit"],
+  "Hospital Admin": ["appointments", "prescriptions", "laboratory", "billing", "notifications", "audit"],
+  Receptionist: ["appointments", "billing", "notifications"],
+  Doctor: ["appointments", "prescriptions", "laboratory", "notifications"],
+  Nurse: ["appointments", "laboratory", "notifications"],
+  "Laboratory Technician": ["laboratory", "notifications"],
+  Pharmacist: ["prescriptions", "billing", "notifications"],
+  "Billing Executive": ["billing", "notifications"],
+  Patient: ["appointments", "prescriptions", "laboratory", "billing", "notifications"],
+};
+
+function portalDescription(role: DemoRole) {
+  const descriptions: Record<DemoRole, string> = {
+    "Super Admin": "Full enterprise command center with every workflow enabled.",
+    "Hospital Admin": "Hospital operations view with cross-department controls.",
+    Receptionist: "Front desk portal for registration, appointments, queue, and billing handoff.",
+    Doctor: "Clinical portal for assigned patients, consultation, prescriptions, and lab requests.",
+    Nurse: "Nursing portal for queue support, vitals handoff, and care coordination.",
+    "Laboratory Technician": "Lab portal for requested tests, report upload, and patient notification.",
+    Pharmacist: "Pharmacy portal for prescriptions, medicine dispensing, and billing handoff.",
+    "Billing Executive": "Billing portal for invoices, payments, receipts, and revenue follow-up.",
+    Patient: "Patient self-service portal for own appointments, prescriptions, reports, bills, and notifications.",
+  };
+  return descriptions[role];
+}
 
 function nextId(prefix: string, count: number) {
   return `${prefix}${String(count + 1).padStart(3, "0")}`;
@@ -249,6 +303,38 @@ export function WorkingCrmConsole({ initialRole }: { initialRole: DemoRole }) {
       revenue,
     };
   }, [appointments, bills, labs.length, patients.length, prescriptions.length]);
+
+  const visiblePatients = useMemo(() => {
+    if (role === "Patient" && session?.employeeId) {
+      return patients.filter((patient) => patient.id === session.employeeId);
+    }
+    if (role === "Doctor" && session?.name) {
+      return patients.filter((patient) => patient.doctor === session.name);
+    }
+    if (role === "Nurse") {
+      const activePatientIds = new Set(appointments.filter((appointment) => appointment.status !== "Completed").map((appointment) => appointment.patientId));
+      return patients.filter((patient) => activePatientIds.has(patient.id) || patient.risk === "High");
+    }
+    if (role === "Laboratory Technician") {
+      const labPatientIds = new Set(labs.map((lab) => lab.patientId));
+      return patients.filter((patient) => labPatientIds.has(patient.id));
+    }
+    if (role === "Pharmacist") {
+      const prescriptionPatientIds = new Set(prescriptions.map((prescription) => prescription.patientId));
+      return patients.filter((patient) => prescriptionPatientIds.has(patient.id));
+    }
+    if (role === "Billing Executive") {
+      const billingPatientIds = new Set(bills.map((bill) => bill.patientId));
+      return patients.filter((patient) => billingPatientIds.has(patient.id));
+    }
+    return patients;
+  }, [appointments, bills, labs, patients, prescriptions, role, session?.employeeId, session?.name]);
+
+  useEffect(() => {
+    if (visiblePatients.length > 0 && !visiblePatients.some((patient) => patient.id === selectedPatientId)) {
+      setSelectedPatientId(visiblePatients[0].id);
+    }
+  }, [selectedPatientId, visiblePatients]);
 
   function addAudit(action: string, module: string) {
     setAudit((items) => [{ id: nextId("EVT", items.length), action, module, actor: role }, ...items]);
@@ -640,7 +726,7 @@ export function WorkingCrmConsole({ initialRole }: { initialRole: DemoRole }) {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="font-black">{session.name}</p>
-              <p className="text-sm text-slate-600">{role} - {session.department} - Self-contained demo database</p>
+              <p className="text-sm text-slate-600">{role} - {session.department} - {portalDescription(role)}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {tabs.map((tab) => (
@@ -684,7 +770,7 @@ export function WorkingCrmConsole({ initialRole }: { initialRole: DemoRole }) {
               <h2 className="text-xl font-black">Patient selector</h2>
             </div>
             <div className="mt-4 space-y-3">
-              {patients.slice(0, 8).map((patient) => (
+              {visiblePatients.slice(0, 8).map((patient) => (
                 <button
                   key={patient.id}
                   onClick={() => setSelectedPatientId(patient.id)}
@@ -694,6 +780,11 @@ export function WorkingCrmConsole({ initialRole }: { initialRole: DemoRole }) {
                   <span className={`block text-sm ${selectedPatientId === patient.id ? "text-cyan-50" : "text-slate-600"}`}>{patient.id} · {patient.condition}</span>
                 </button>
               ))}
+              {visiblePatients.length === 0 ? (
+                <div className="rounded-2xl bg-cyan-50 p-4 text-sm font-bold text-slate-600">
+                  No patients are assigned to this role in the current demo data.
+                </div>
+              ) : null}
             </div>
           </aside>
 
@@ -707,6 +798,8 @@ export function WorkingCrmConsole({ initialRole }: { initialRole: DemoRole }) {
               bills={bills}
               notifications={notifications}
               audit={audit}
+              allowedActions={roleActionAccess[role]}
+              visibleCards={roleCardAccess[role]}
               registerPatient={registerPatient}
               bookAppointment={bookAppointment}
               checkInPatient={checkInPatient}
@@ -859,7 +952,7 @@ function CrmAiAssistant({
   );
 }
 
-function ActionButton({ icon: Icon, label, onClick }: { icon: typeof Plus; label: string; onClick: () => void }) {
+function ActionButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-med-600 px-4 py-2 text-sm font-black text-white hover:bg-med-700 focus:outline-none focus:ring-4 focus:ring-cyan-200">
       <Icon className="size-4" />
@@ -877,6 +970,8 @@ function WorkflowPanel(props: {
   bills: CrmBill[];
   notifications: CrmNotification[];
   audit: Audit[];
+  allowedActions: WorkflowActionKey[];
+  visibleCards: PortalCardKey[];
   registerPatient: () => void;
   bookAppointment: () => void;
   checkInPatient: () => void;
@@ -894,6 +989,21 @@ function WorkflowPanel(props: {
   const patientPrescriptions = props.prescriptions.filter((item) => item.patientId === props.selectedPatient.id);
   const patientLabs = props.labs.filter((item) => item.patientId === props.selectedPatient.id);
   const patientBills = props.bills.filter((item) => item.patientId === props.selectedPatient.id);
+  const actions = ([
+    { key: "runFullWorkflow", icon: Activity, label: "Run full workflow", onClick: props.runFullWorkflow },
+    { key: "registerPatient", icon: Users, label: "Register patient", onClick: props.registerPatient },
+    { key: "bookAppointment", icon: CalendarDays, label: "Book appointment", onClick: props.bookAppointment },
+    { key: "checkInPatient", icon: CheckCircle2, label: "Check-in", onClick: props.checkInPatient },
+    { key: "startConsultation", icon: Stethoscope, label: "Start consult", onClick: props.startConsultation },
+    { key: "completeConsultation", icon: ClipboardList, label: "Complete consult", onClick: props.completeConsultation },
+    { key: "generatePrescription", icon: Pill, label: "Prescription", onClick: props.generatePrescription },
+    { key: "requestLab", icon: FlaskConical, label: "Lab request", onClick: props.requestLab },
+    { key: "uploadLabReport", icon: FlaskConical, label: "Upload lab", onClick: props.uploadLabReport },
+    { key: "dispenseMedicine", icon: Pill, label: "Dispense", onClick: props.dispenseMedicine },
+    { key: "createBill", icon: ReceiptText, label: "Create bill", onClick: props.createBill },
+    { key: "receivePayment", icon: BadgeIndianRupee, label: "Receive payment", onClick: props.receivePayment },
+  ] satisfies Array<{ key: WorkflowActionKey; icon: LucideIcon; label: string; onClick: () => void }>).filter((action) => props.allowedActions.includes(action.key));
+  const canSee = (card: PortalCardKey) => props.visibleCards.includes(card);
 
   return (
     <div className="rounded-3xl border border-cyan-100 bg-white p-6 shadow-soft">
@@ -907,49 +1017,61 @@ function WorkflowPanel(props: {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <ActionButton icon={Activity} label="Run full workflow" onClick={props.runFullWorkflow} />
-        <ActionButton icon={Users} label="Register patient" onClick={props.registerPatient} />
-        <ActionButton icon={CalendarDays} label="Book appointment" onClick={props.bookAppointment} />
-        <ActionButton icon={CheckCircle2} label="Check-in" onClick={props.checkInPatient} />
-        <ActionButton icon={Stethoscope} label="Start consult" onClick={props.startConsultation} />
-        <ActionButton icon={ClipboardList} label="Complete consult" onClick={props.completeConsultation} />
-        <ActionButton icon={Pill} label="Prescription" onClick={props.generatePrescription} />
-        <ActionButton icon={FlaskConical} label="Lab request" onClick={props.requestLab} />
-        <ActionButton icon={FlaskConical} label="Upload lab" onClick={props.uploadLabReport} />
-        <ActionButton icon={Pill} label="Dispense" onClick={props.dispenseMedicine} />
-        <ActionButton icon={ReceiptText} label="Create bill" onClick={props.createBill} />
-        <ActionButton icon={BadgeIndianRupee} label="Receive payment" onClick={props.receivePayment} />
+        {actions.map((action) => (
+          <ActionButton key={action.key} icon={action.icon} label={action.label} onClick={action.onClick} />
+        ))}
+        {actions.length === 0 ? (
+          <div className="rounded-2xl bg-cyan-50 px-4 py-3 text-sm font-bold text-slate-600">
+            This role has read-only access in this portal.
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <DataCard title="Appointments" icon={CalendarDays}>
-          {patientAppointments.map((item) => (
-            <Row key={item.id} title={`${item.token} · ${item.time}`} meta={`${item.doctor} · ${item.department}`} status={item.status} />
-          ))}
-        </DataCard>
-        <DataCard title="Prescriptions" icon={Pill}>
-          {patientPrescriptions.map((item) => (
-            <PrescriptionDetails key={item.id} prescription={item} />
-          ))}
-        </DataCard>
-        <DataCard title="Laboratory" icon={FlaskConical}>
-          {patientLabs.map((item) => <Row key={item.id} title={item.test} meta={item.result} status={item.status} />)}
-        </DataCard>
-        <DataCard title="Billing" icon={ReceiptText}>
-          {patientBills.map((item) => <Row key={item.id} title={`${item.id} · ₹${item.amount}`} meta={item.items} status={item.status} />)}
-        </DataCard>
-        <DataCard title="Notifications" icon={Bell}>
-          {props.notifications.slice(0, 5).map((item) => <Row key={item.id} title={item.message} meta={item.channel} status={item.status} />)}
-        </DataCard>
-        <DataCard title="Audit Logs" icon={ShieldCheck}>
-          {props.audit.slice(0, 5).map((item) => <Row key={item.id} title={item.action} meta={`${item.module} · ${item.actor}`} status="Logged" />)}
-        </DataCard>
+        {canSee("appointments") ? (
+          <DataCard title="Appointments" icon={CalendarDays}>
+            {patientAppointments.map((item) => (
+              <Row key={item.id} title={`${item.token} · ${item.time}`} meta={`${item.doctor} · ${item.department}`} status={item.status} />
+            ))}
+            {patientAppointments.length === 0 ? <EmptyCardLine text="No appointment visible for this role." /> : null}
+          </DataCard>
+        ) : null}
+        {canSee("prescriptions") ? (
+          <DataCard title="Prescriptions" icon={Pill}>
+            {patientPrescriptions.map((item) => (
+              <PrescriptionDetails key={item.id} prescription={item} />
+            ))}
+            {patientPrescriptions.length === 0 ? <EmptyCardLine text="No prescription visible for this role." /> : null}
+          </DataCard>
+        ) : null}
+        {canSee("laboratory") ? (
+          <DataCard title="Laboratory" icon={FlaskConical}>
+            {patientLabs.map((item) => <Row key={item.id} title={item.test} meta={item.result} status={item.status} />)}
+            {patientLabs.length === 0 ? <EmptyCardLine text="No lab report visible for this role." /> : null}
+          </DataCard>
+        ) : null}
+        {canSee("billing") ? (
+          <DataCard title="Billing" icon={ReceiptText}>
+            {patientBills.map((item) => <Row key={item.id} title={`${item.id} · Rs. ${item.amount}`} meta={item.items} status={item.status} />)}
+            {patientBills.length === 0 ? <EmptyCardLine text="No bill visible for this role." /> : null}
+          </DataCard>
+        ) : null}
+        {canSee("notifications") ? (
+          <DataCard title="Notifications" icon={Bell}>
+            {props.notifications.slice(0, 5).map((item) => <Row key={item.id} title={item.message} meta={item.channel} status={item.status} />)}
+          </DataCard>
+        ) : null}
+        {canSee("audit") ? (
+          <DataCard title="Audit Logs" icon={ShieldCheck}>
+            {props.audit.slice(0, 5).map((item) => <Row key={item.id} title={item.action} meta={`${item.module} · ${item.actor}`} status="Logged" />)}
+          </DataCard>
+        ) : null}
       </div>
     </div>
   );
 }
 
-function DataCard({ title, icon: Icon, children }: { title: string; icon: typeof Users; children: React.ReactNode }) {
+function DataCard({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: React.ReactNode }) {
   return (
     <article className="rounded-3xl border border-cyan-100 bg-cyan-50 p-5">
       <div className="flex items-center gap-2">
@@ -959,6 +1081,10 @@ function DataCard({ title, icon: Icon, children }: { title: string; icon: typeof
       <div className="mt-4 space-y-3">{children}</div>
     </article>
   );
+}
+
+function EmptyCardLine({ text }: { text: string }) {
+  return <div className="rounded-2xl bg-white p-4 text-sm font-bold text-slate-500">{text}</div>;
 }
 
 function Row({ title, meta, status }: { title: string; meta: string; status: string }) {

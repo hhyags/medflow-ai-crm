@@ -4,7 +4,10 @@ import { createDemoDatabase } from "@/lib/demo-database";
 
 describe("college demo environment", () => {
   it("supports required demo login credentials", () => {
-    expect(findDemoUser("SA001")?.dashboardPath).toBe("/crm");
+    expect(findDemoUser("SA001")?.dashboardPath).toBe("/admin");
+    expect(findDemoUser("REC001")?.dashboardPath).toBe("/reception");
+    expect(findDemoUser("DOC001")?.dashboardPath).toBe("/doctor");
+    expect(findDemoUser("PAT001")?.dashboardPath).toBe("/patient");
     expect(findDemoUser("DOC001")?.role).toBe("Doctor");
     expect(findDemoUser("PAT001")?.role).toBe("Patient");
     expect(JSON.stringify(demoUsers)).not.toContain("demo123");
